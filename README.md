@@ -13,8 +13,6 @@ On BCI Competition IV-2a, the joint readout achieved **80.42%** mean within-subj
 
 ## Implementation
 
-The implementation concatenates the two feature vectors and feeds them to a linear classifier.
-
 StageMem is implemented with PyTorch and the official SpikingJelly package. Its validated GPU path uses a project-specific channel-wise ALIF extension built on SpikingJelly's CuPy/CUDA extension interface. The repository imports SpikingJelly as a dependency and does not vendor its source code.
 
 The model is defined in [tools/stagemem.py](tools/stagemem.py) and the joint readout in [tools/readout.py](tools/readout.py). For analysis, [analyze_group_dynamics.py](analyze_group_dynamics.py) summarizes group dynamics and [export_fig4_real_states.py](export_fig4_real_states.py) exports trial-level states.
