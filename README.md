@@ -1,13 +1,19 @@
 # StageMem-SNN
 
-StageMem is a lightweight spiking neural network for motor-imagery EEG decoding. The model reads two signals already produced by the SNN:
+**A joint readout for motor imagery EEG decoding that combines stage-wise firing patterns with trial-wide membrane state.**
 
-1. stage-wise spike rates, which retain the coarse temporal distribution of spike activity; and
-2. the mean post-reset membrane potential over the full input window, which summarizes continuous neuronal states.
+Two trials can have the same average firing rate even if most spikes occur early in one trial and late in the other. StageMem-SNN preserves this distinction by reading out two signals from the same spiking neurons at different temporal scales:
 
-The two representations are concatenated and passed to a linear classifier. The repository provides preprocessing, within-subject evaluation, cross-subject evaluation, cross-session evaluation, and dynamics analysis. Raw datasets, checkpoints, experimental outputs, and third-party baseline implementations are not distributed.
+- **Stage-wise spike rates** capture shifts in firing activity across successive stages of a trial. Keeping the rates in order preserves coarse timing information that a single trial-wide rate discards.
+- **Full-window mean membrane potentials** summarize each neuron's continuous state by averaging its post-reset membrane potential across the trial. This gives the classifier information beyond spike counts alone.
+
+Both signals come from a single forward pass. Neither stage partitioning nor averaging introduces trainable parameters.
+
+On BCI Competition IV-2a, the joint readout achieved **80.42%** mean within-subject accuracy. With the membrane readout fixed, replacing the full-trial spike rate with stage-wise rates improved accuracy by **1.60 percentage points** (78.82% to 80.42%). With stage-wise rates fixed, adding the membrane readout improved accuracy by **2.07 percentage points** (78.35% to 80.42%).
 
 ## Implementation
+
+The implementation concatenates the two feature vectors and feeds them to a linear classifier.
 
 StageMem is implemented with PyTorch and the official SpikingJelly package. Its validated GPU path uses a project-specific channel-wise ALIF extension built on SpikingJelly's CuPy/CUDA extension interface. The repository imports SpikingJelly as a dependency and does not vendor its source code.
 
@@ -38,7 +44,7 @@ python -m pip install -r requirements-cupy.txt
 
 ## Datasets
 
-Datasets are not included. Obtain BCI Competition IV Dataset 2a, BCI Competition IV Dataset 2b, and the SHU multi-session motor-imagery dataset from their official providers and comply with their access conditions.
+Raw datasets, checkpoints, and experiment outputs are not included. Obtain BCI Competition IV Dataset 2a, BCI Competition IV Dataset 2b, and the SHU multi-session motor-imagery dataset from their official providers and comply with their access conditions.
 
 Preprocess BCI Competition IV data:
 
