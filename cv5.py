@@ -52,7 +52,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset
 
 from spikingjelly.activation_based import functional
-from tools import models
+from tools import StageMem
 from tools.model_metrics import collect_model_metrics, apply_measured_firing_rate
 from experiment_profiles import get_best_config
 from preprocess import (
@@ -280,7 +280,7 @@ def build_model(args, n_channels: int, n_classes: int, time_samples: int) -> nn.
     model_name = str(args.model).lower()
     if model_name != "stagemem":
         raise ValueError(f"Unknown model: {args.model}. Choices: {MODEL_CHOICES}")
-    net = models.StageMem(
+    net = StageMem(
         in_channels=n_channels, out_num=n_classes, time_step=time_samples,
         beta=args.beta, neuron=args.neuron, alif_backend=args.alif_backend,
         readout=args.readout, phase_k=args.phase_k,
