@@ -1,0 +1,61 @@
+# Python caches and environments
+__pycache__/
+*.py[cod]
+*.pyd
+.Python
+.venv/
+venv/
+env/
+.env
+
+# IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Datasets and preprocessed arrays
+data/
+datasets/
+*.gdf
+*.mat
+*.npy
+*.npz
+*.h5
+*.hdf5
+
+# Experiment outputs, logs, and checkpoints
+results/
+results_*/
+runs/
+logs/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.log
+wandb/
+
+# Generated figures and tables
+Fig*.png
+Fig*.svg
+figure*.png
+figure*.svg
+*.csv
+
+# Manuscripts, archives, and local review artifacts
+*.doc
+*.docx
+*.pdf
+*.zip
+*.7z
+*.rar
+_*/
+.review*/
+
+# Test and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage

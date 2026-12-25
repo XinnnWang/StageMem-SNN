@@ -1,2 +1,168 @@
-# StageMem-SNN
-The code will be made open-source upon hiring
+# StageMem
+
+StageMem is a lightweight spiking neural network for motor-imagery EEG decoding. The model reads two signals already produced by the SNN:
+
+1. stage-wise spike rates, which retain the coarse temporal distribution of spike activity; and
+2. the mean post-reset membrane potential over the full input window, which summarizes continuous neuronal states.
+
+The two representations are concatenated and passed to a linear classifier. The repository provides preprocessing, within-subject evaluation, cross-subject evaluation, cross-session evaluation, ablations, and dynamics analysis. Raw datasets, checkpoints, experimental outputs, and third-party baseline implementations are not distributed.
+
+## Implementation
+
+StageMem is implemented with PyTorch and the official SpikingJelly package. Its validated GPU path uses a project-specific channel-wise ALIF extension built on SpikingJelly's CuPy/CUDA extension interface. The repository imports SpikingJelly as a dependency and does not vendor its source code.
+
+```text
+StageMem/
+├── tools/
+│   ├── stagemem.py              # StageMem network
+│   ├── alif_cupy.py             # Fused channel-wise ALIF extension
+│   ├── alif_torch.py            # Reference implementation for validation/debugging
+│   ├── readout.py               # Joint and ablation readouts
+│   ├── csp_init.py              # CSP initialization
+│   └── ...                      # Project-specific utilities
+├── preprocess.py                # BCI Competition IV-2a/IV-2b preprocessing
+├── preprocess_shu.py            # SHU preprocessing
+├── cv5.py                       # Within-subject stratified five-fold evaluation
+├── loso_ea.py                   # Leave-one-subject-out evaluation
+├── shu_cross_session.py         # SHU Session 1 -> Sessions 2-5 evaluation
+├── ablation_readout_round1.py   # Readout-component ablations
+├── ablation_readout_shu.py      # SHU readout ablations
+├── ablation_capacity_matched.py # Capacity- and dimension-matched controls
+├── extended_ablation.py         # Neuron, stage, aggregation, and normalization ablations
+├── analyze_group_dynamics.py    # Group-level dynamics summaries
+├── requirements.txt
+└── requirements-cupy.txt
+```
+
+## Installation
+
+Python 3.11 or later is recommended for the current dependency stack.
+
+```bash
+python -m venv .venv
+# Linux/macOS
+source .venv/bin/activate
+# Windows PowerShell
+# .\.venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+For the validated CUDA/CuPy backend, install the wheel matching the local CUDA runtime:
+
+```bash
+python -m pip install -r requirements-cupy.txt
+```
+
+`requirements-cupy.txt` selects CUDA 12.x by default. Replace `cupy-cuda12x` with `cupy-cuda11x` when using CUDA 11.x.
+
+## Datasets
+
+Datasets are not included. Obtain BCI Competition IV Dataset 2a, BCI Competition IV Dataset 2b, and the SHU multi-session motor-imagery dataset from their official providers and comply with their access conditions.
+
+Preprocess BCI Competition IV data:
+
+```bash
+python preprocess.py --dataset bciiv2a --data_path /path/to/BCIC-IV-2a
+python preprocess.py --dataset bciiv2b --data_path /path/to/BCIC-IV-2b
+```
+
+Preprocess SHU data:
+
+```bash
+python preprocess_shu.py \
+  --data_path /path/to/SHU \
+  --output_dir ./data/shu/250Hz_7-35Hz
+```
+
+The default BCI preprocessing layout is:
+
+```text
+data/<dataset>/250Hz_7-35Hz_preprocess_eeg/
+├── train/data_id*.npy
+├── train/label_id*.npy
+├── validate/data_id*.npy
+├── validate/label_id*.npy
+├── test/data_id*.npy
+└── test/label_id*.npy
+```
+
+## Main experiments
+
+Within-subject evaluation:
+
+```bash
+python cv5.py \
+  --dataset bciiv2a \
+  --model stagemem \
+  --subjects 1-9 \
+  --seeds 2025,2026,2027 \
+  --readout phase_membrane \
+  --alif_backend cupy \
+  --device 0
+```
+
+Leave-one-subject-out evaluation:
+
+```bash
+python loso_ea.py \
+  --dataset bciiv2a \
+  --model stagemem \
+  --subjects 1-9 \
+  --seeds 2025,2026,2027 \
+  --alif_backend cupy \
+  --device 0
+```
+
+SHU cross-session evaluation:
+
+```bash
+python shu_cross_session.py \
+  --model stagemem \
+  --data_dir ./data/shu/250Hz_7-35Hz \
+  --subjects 1-25 \
+  --seeds 2025,2026,2027 \
+  --alif_backend cupy \
+  --device 0
+```
+
+## Ablations
+
+Readout composition:
+
+```bash
+python ablation_readout_round1.py --dataset all --subjects 1-9 --seeds 2025,2026,2027 --device 0
+```
+
+Capacity- and dimension-matched controls:
+
+```bash
+python ablation_capacity_matched.py --dataset bciiv2a --suite all --subjects 1-9 --seeds 2025,2026,2027 --device 0
+```
+
+Extended ablations:
+
+```bash
+python extended_ablation.py --dataset all --suite all --subjects 1-9 --seeds 2025,2026,2027 --device 0
+```
+
+## Evaluation protocol
+
+`cv5.py` pools the available preprocessed sessions within each participant and performs participant-specific stratified five-fold cross-validation. This is not the official BCI Competition session hold-out protocol. Values generated by this workflow should therefore be compared only with models retrained using the same split.
+
+Folds and random seeds are repeated measurements within a participant. Aggregate them within each participant before group-level paired statistical inference.
+
+## Reproducibility notes
+
+- Dataset-specific defaults are centralized in `experiment_profiles.py`.
+- Entry points accept `--seed` for one run and `--seeds` for repeated runs.
+- Generated data, checkpoints, logs, figures, and result directories are excluded by `.gitignore`.
+- The repository contains no third-party comparison-model implementations.
+- The CuPy backend requires an NVIDIA GPU and CUDA versions compatible with PyTorch and CuPy.
+
+## License
+
+The original StageMem project code in this repository is licensed under the [MIT License](LICENSE).
+
+SpikingJelly, PyTorch, CuPy, and the remaining dependencies are separate third-party packages and retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

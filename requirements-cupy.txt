@@ -1,0 +1,5 @@
+-r requirements.txt
+# Use the wheel matching the CUDA runtime used by PyTorch.
+# CUDA 12.x:
+cupy-cuda12x>=12.0
+# CUDA 11.x alternative: replace the line above with cupy-cuda11x>=12.0
